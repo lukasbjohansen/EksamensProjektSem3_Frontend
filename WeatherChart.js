@@ -30,8 +30,8 @@ const WeatherChart = {
         <span class="y-axis-heading y-hum">Luftfugtighed (%)</span>
       </div>
       <canvas ref="canvas"></canvas>
-      <div id="humidityThresholds" class="humidity-thresholds">
-        Grænser for Luftfugtighed: 0 – 60% sikkerzone(grøn) · 60 – 70% risikozone(gul) · &gt; 70% kritisk zone(rød)
+      <div id="humidityThresholds">
+        Grænser for Luftfugtighed: 0 - 60% sikkerzone(grøn) · 60 - 70% risikozone(gul) · &gt; 70% kritisk zone(rød)
       </div>
     </div>
   `,

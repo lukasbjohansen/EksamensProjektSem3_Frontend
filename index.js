@@ -105,6 +105,7 @@ const HUMIDITY_RISK_THRESHOLD = 60;
 const humidityBackgroundZones = {
   id: "humidityBackgroundZones",
   beforeDatasetsDraw(chart) {
+    
     const { ctx, chartArea, scales } = chart;
     const yHum = scales.yHum;
     if (!chartArea || !yHum) return;
@@ -133,5 +134,7 @@ const humidityBackgroundZones = {
     ctx.fillRect(left, y60, width, Math.max(0, y0 - y60));
 
     ctx.restore();
+
+    chart.canvas.closest(".weather-chart").setAttribute("data-zones-drawn", "true");
   }
 };
