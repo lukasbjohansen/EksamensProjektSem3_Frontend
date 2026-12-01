@@ -1,4 +1,4 @@
-const baseUri = "http://localhost:5203/api/Measurements";
+const baseUri = "https://measurementsapi9000-b4bsbph8awg2gya7.germanywestcentral-01.azurewebsites.net/api/measurements";
 
 Vue.createApp({
   components: { WeatherChart },
@@ -95,5 +95,43 @@ Vue.createApp({
 
       return `${day}-${month}-${year} | ${hours}:${minutes}:${seconds}`;
     }
-  }
+  },
+  
 }).mount("#app");
+
+const HUMIDITY_CRITICAL_THRESHOLD = 70;
+const HUMIDITY_RISK_THRESHOLD = 60;
+
+const humidityBackgroundZones = {
+  id: "humidityBackgroundZones",
+  beforeDatasetsDraw(chart) {
+    const { ctx, chartArea, scales } = chart;
+    const yHum = scales.yHum;
+    if (!chartArea || !yHum) return;
+
+    const left = chartArea.left;
+    const width = chartArea.right - chartArea.left;
+    const top = chartArea.top;
+    const bottom = chartArea.bottom;
+
+    const y70 = Math.min(Math.max(yHum.getPixelForValue(HUMIDITY_CRITICAL_THRESHOLD), top), bottom);
+    const y60 = Math.min(Math.max(yHum.getPixelForValue(HUMIDITY_RISK_THRESHOLD), top), bottom);
+    const y0 = Math.min(Math.max(yHum.getPixelForValue(0), top), bottom);
+
+    ctx.save();
+
+    // Rød baggrund: over 70%
+    ctx.fillStyle = "rgba(239, 68, 68, 0.16)";
+    ctx.fillRect(left, top, width, Math.max(0, y70 - top));
+
+    // Gul baggrund: 60% - 70%
+    ctx.fillStyle = "rgba(250, 204, 21, 0.22)";
+    ctx.fillRect(left, y70, width, Math.max(0, y60 - y70));
+
+    // Grøn baggrund: 0% - 60%
+    ctx.fillStyle = "rgba(34, 197, 94, 0.16)";
+    ctx.fillRect(left, y60, width, Math.max(0, y0 - y60));
+
+    ctx.restore();
+  }
+};
