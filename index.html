@@ -20,11 +20,42 @@
       </tr>
       <tr>
         <td>{{ latestMeasurement.temperature.toFixed(2) }} °C</td>
-        <td>{{ latestMeasurement.humidity.toFixed(2) }} %</td>
+        <td id="humidity">{{ latestMeasurement.humidity.toFixed(2) }} %</td>
         <td>{{ latestMeasurement.Date }}</td>
       </tr>
     </table>
 
+<div v-if="latestMeasurement != null" class="container mt-3">
+
+    <h3>Overvågning af luftfugtighed</h3>
+
+    <p>
+        Status:
+        <strong id="humidityStatus">
+            {{ humidityStatus }}
+        </strong>
+    </p>
+
+    <p>
+        Luftfugtigheden har været over 70 % i:
+
+        <strong id="humidityDuration">
+            {{ Math.floor(humidityDuration) }} minutter
+        </strong>
+    </p>
+
+    <div
+        v-if="humidityWarning"
+        id="humidityWarning"
+        class="alert alert-danger">
+
+        <strong>Advarsel!</strong>
+
+        Luftfugtigheden har været over 70 % i mindst
+        10 minutter.
+    </div>
+
+</div>
     <weather-chart
       v-if="sortedMeasurements.length > 0"
       :labels="chartLabels"

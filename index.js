@@ -1,4 +1,4 @@
-const baseUri = "http://localhost:5203/api/Measurements";
+const baseUri = "https://measurementsapi9000-b4bsbph8awg2gya7.germanywestcentral-01.azurewebsites.net/api/measurements";
 
 Vue.createApp({
   components: { WeatherChart },
@@ -7,7 +7,11 @@ Vue.createApp({
       measurements: [],
       latestMeasurement: null,
       error: null,
-      polling: null
+      polling: null,
+      humidityStartTime: null,
+      humidityDuration: 0,
+      humidityStatus: null,
+      humidityWarning: false
     };
   },
   computed: {
@@ -33,6 +37,8 @@ Vue.createApp({
       clearInterval(this.polling);
       this.polling = null;
     }
+
+
   },
   methods: {
     async getMeasurements(uri) {
@@ -61,6 +67,11 @@ Vue.createApp({
         return;
       }
       this.latestMeasurement = this.sortedMeasurements[this.sortedMeasurements.length - 1];
+
+      this.humidityStatus = this.checkHumidity(
+        this.latestMeasurement.humidity,
+        this.latestMeasurement.time
+      );
     },
     pollData() {
       if (this.polling) return;
@@ -94,6 +105,35 @@ Vue.createApp({
       const seconds = pad(date.getSeconds());
 
       return `${day}-${month}-${year} | ${hours}:${minutes}:${seconds}`;
+    },
+    checkHumidity(humidity, time) {
+
+    const threshold = 70;
+    const warningTime = 10 * 60 * 1000;
+
+    if (humidity > threshold) {
+
+        if (this.humidityStartTime === null) {
+            this.humidityStartTime = time;
+        }
+
+        this.humidityDuration =
+            (time - this.humidityStartTime) / 60000;
+
+        if (time - this.humidityStartTime >= warningTime) {
+            this.humidityWarning = true;
+            return "Advarsel: Luftfugtigheden er for høj!";
+        }
+        return "Luftfugtigheden er over 70 %";
+
+    } else {
+
+        this.humidityStartTime = null;
+        this.humidityDuration = 0;
+        this.humidityWarning = false;
+
+        return "Luftfugtigheden er normal";
     }
+  }
   }
 }).mount("#app");
