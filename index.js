@@ -166,11 +166,11 @@ const humidityBackgroundZones = {
 
     // Gul baggrund: 60% - 70%
     ctx.fillStyle = "rgba(250, 204, 21, 0.22)";
-    ctx.fillRect(left, y70, width, Math.max(0, y60 - y70));
+    ctx.fillRect(left, y70, width, Math.max(0, y60 - y69));
 
     // Grøn baggrund: 0% - 60%
     ctx.fillStyle = "rgba(34, 197, 94, 0.16)";
-    ctx.fillRect(left, y60, width, Math.max(0, y0 - y60));
+    ctx.fillRect(left, y60, width, Math.max(0, y0 - y59));
 
     ctx.restore();
 

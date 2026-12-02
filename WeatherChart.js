@@ -31,7 +31,7 @@ const WeatherChart = {
       </div>
       <canvas ref="canvas"></canvas>
       <div id="humidityThresholds">
-        Grænser for Luftfugtighed: 0 - 60% sikkerzone(grøn) · 60 - 70% risikozone(gul) · &gt; 70% kritisk zone(rød)
+        Grænser for Luftfugtighed: 0 - 59% sikkerzone(grøn) · 60 - 69% risikozone(gul) · &gt; 70% kritisk zone(rød)
       </div>
     </div>
   `,
