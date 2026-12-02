@@ -141,6 +141,9 @@ Vue.createApp({
 
 const HUMIDITY_CRITICAL_THRESHOLD = 70;
 const HUMIDITY_RISK_THRESHOLD = 60;
+const HUMIDITY_RISK_LIMIT = 69;
+const HUMIDITY_SAFETY_LIMIT = 59;
+
 const humidityBackgroundZones = {
   id: "humidityBackgroundZones",
   beforeDatasetsDraw(chart) {
@@ -154,23 +157,23 @@ const humidityBackgroundZones = {
     const top = chartArea.top;
     const bottom = chartArea.bottom;
 
-    const y70 = Math.min(Math.max(yHum.getPixelForValue(HUMIDITY_CRITICAL_THRESHOLD), top), bottom);
-    const y60 = Math.min(Math.max(yHum.getPixelForValue(HUMIDITY_RISK_THRESHOLD), top), bottom);
-    const y0 = Math.min(Math.max(yHum.getPixelForValue(0), top), bottom);
+    const redColour = Math.min(Math.max(yHum.getPixelForValue(HUMIDITY_CRITICAL_THRESHOLD), top), bottom);
+    const yellowColour = Math.min(Math.max(yHum.getPixelForValue(HUMIDITY_RISK_THRESHOLD), HUMIDITY_RISK_LIMIT), bottom);
+    const greenColour = Math.min(Math.max(yHum.getPixelForValue(0), HUMIDITY_SAFETY_LIMIT), bottom);
 
     ctx.save();
 
     // Rød baggrund: over 70%
     ctx.fillStyle = "rgba(239, 68, 68, 0.16)";
-    ctx.fillRect(left, top, width, Math.max(0, y70 - top));
+    ctx.fillRect(left, top, width, Math.max(0, redColour - top));
 
     // Gul baggrund: 60% - 70%
     ctx.fillStyle = "rgba(250, 204, 21, 0.22)";
-    ctx.fillRect(left, y70, width, Math.max(0, y60 - y69));
+    ctx.fillRect(left, redColour, width, Math.max(0, yellowColour - redColour));
 
     // Grøn baggrund: 0% - 60%
     ctx.fillStyle = "rgba(34, 197, 94, 0.16)";
-    ctx.fillRect(left, y60, width, Math.max(0, y0 - y59));
+    ctx.fillRect(left, yellowColour, width, Math.max(0, greenColour - yellowColour));
 
     ctx.restore();
 
