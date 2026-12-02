@@ -101,7 +101,6 @@ Vue.createApp({
 
 const HUMIDITY_CRITICAL_THRESHOLD = 70;
 const HUMIDITY_RISK_THRESHOLD = 60;
-
 const humidityBackgroundZones = {
   id: "humidityBackgroundZones",
   beforeDatasetsDraw(chart) {
