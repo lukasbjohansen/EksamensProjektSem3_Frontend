@@ -29,19 +29,6 @@
         </tr>
       </table>
     </div>
-<div v-if="latestMeasurement != null" class="container mt-3">
-    <table v-if="latestMeasurement != null" class="table">
-      <tr>
-        <th>Temperatur</th>
-        <th>Luftfugtighed</th>
-        <th>Dato</th>
-      </tr>
-      <tr>
-        <td>{{ latestMeasurement.temperature.toFixed(2) }} °C</td>
-        <td id="humidity">{{ latestMeasurement.humidity.toFixed(2) }} %</td>
-        <td>{{ latestMeasurement.Date }}</td>
-      </tr>
-    </table>
 
     <div v-if="latestMeasurement != null" class="container mt-3">
 
