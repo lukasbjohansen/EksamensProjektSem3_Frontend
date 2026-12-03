@@ -12,19 +12,21 @@
 </head>
 <body>
   <div id="app">
-    <table v-if="latestMeasurement != null" class="table">
-      <tr>
-        <th>Temperatur</th>
-        <th>Luftfugtighed</th>
-        <th>Dato</th>
-      </tr>
-      <tr>
-        <td>{{ latestMeasurement.temperature.toFixed(2) }} °C</td>
-        <td id="humidity">{{ latestMeasurement.humidity.toFixed(2) }} %</td>
-        <td>{{ latestMeasurement.Date }}</td>
-      </tr>
-    </table>
-
+    <div class="container mt-3">
+      <h2 class="mt-3">Seneste måling</h2>
+      <table v-if="latestMeasurement != null" class="table table-bordered w-50">
+        <tr>
+          <th>Temperatur</th>
+          <th>Luftfugtighed</th>
+          <th>Dato</th>
+        </tr>
+        <tr>
+          <td>{{ latestMeasurement.temperature.toFixed(2) }} °C</td>
+          <td id="humidity">{{ latestMeasurement.humidity.toFixed(2) }} %</td>
+          <td>{{ latestMeasurement.Date }}</td>
+        </tr>
+      </table>
+    </div>
 <div v-if="latestMeasurement != null" class="container mt-3">
 
     <h3>Overvågning af luftfugtighed</h3>
