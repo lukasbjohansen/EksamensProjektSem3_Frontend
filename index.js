@@ -1,5 +1,17 @@
 const baseUri = "https://measurementsapi9000-b4bsbph8awg2gya7.germanywestcentral-01.azurewebsites.net/api/measurements";
 
+function getIsoWeekInfo(date) {
+  const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const weekday = utcDate.getUTCDay() || 7;
+  utcDate.setUTCDate(utcDate.getUTCDate() + 4 - weekday);
+
+  const year = utcDate.getUTCFullYear();
+  const yearStart = Date.UTC(year, 0, 1);
+  const week = Math.ceil(((utcDate.getTime() - yearStart) / 86400000 + 1) / 7);
+
+  return { year, week, weekday };
+}
+
 Vue.createApp({
   components: { WeatherChart },
   data() {
@@ -14,33 +26,45 @@ Vue.createApp({
     sortedMeasurements() {
       return [...this.measurements].sort((a, b) => a.time - b.time);
     },
+    availableYears() {
+      return [...new Set(this.chartPoints.map((point) => point.isoYear))]
+        .sort((a, b) => b - a);
+    },
     chartStartTime() {
       const first = this.sortedMeasurements[0];
       return first ? this.toDate(first.time).getTime() : 0;
     },
     chartPoints() {
-  return this.sortedMeasurements.map((m) => {
-    const date = this.toDate(m.time);
+      return this.sortedMeasurements.map((measurement) => {
+        const date = this.toDate(measurement.time);
+        const { year: isoYear, week: isoWeek, weekday } = getIsoWeekInfo(date);
+        const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
-    return {
-      hour: date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600,
-      temperature: m.temperature,
-      humidity: m.humidity
-    };
-  });
-},
-chartTempData() {
-  return this.chartPoints.map((point) => ({
-    x: point.hour,
-    y: point.temperature
-  }));
-},
-chartHumidityData() {
-  return this.chartPoints.map((point) => ({
-    x: point.hour,
-    y: point.humidity
-  }));
-}
+        return {
+          timestamp: date.getTime(),
+          dateKey,
+          isoYear,
+          isoWeek,
+          weekday,
+          month: date.getMonth() + 1,
+          hour: date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600,
+          temperature: measurement.temperature,
+          humidity: measurement.humidity
+        };
+      });
+    },
+    chartTempData() {
+      return this.chartPoints.map((point) => ({
+        x: point.hour,
+        y: point.temperature
+      }));
+    },
+    chartHumidityData() {
+      return this.chartPoints.map((point) => ({
+        x: point.hour,
+        y: point.humidity
+      }));
+    }
   },
   async created() {
     await this.getLatestMeasurement();
