@@ -20,8 +20,8 @@ const WeatherChart = {
     };
   },
   template: `
-    <div class="weather-chart">
-      <div class="controls">
+    <div class="weather-chart" id="chart">
+      <div class="controls"> 
         <label><input type="checkbox" v-model="showTemp"> Temperatur (°C)</label>
         <label><input type="checkbox" v-model="showHum"> Luftfugtighed (%)</label>
       </div>
@@ -30,11 +30,15 @@ const WeatherChart = {
         <span class="y-axis-heading y-hum">Luftfugtighed (%)</span>
       </div>
       <canvas ref="canvas"></canvas>
+      <div id="humidityThresholds">
+        Grænser for Luftfugtighed: 0 - 59% sikkerzone(grøn) · 60 - 69% risikozone(gul) · &gt; 70% kritisk zone(rød)
+      </div>
     </div>
   `,
   mounted() {
     const chart = new Chart(this.$refs.canvas, {
       type: "line",
+      plugins: [humidityBackgroundZones],
       data: {
         labels: [...this.labels],
         datasets: [

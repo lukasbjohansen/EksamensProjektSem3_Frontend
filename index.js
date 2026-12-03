@@ -7,7 +7,11 @@ Vue.createApp({
       measurements: [],
       latestMeasurement: null,
       error: null,
-      polling: null
+      polling: null,
+      humidityStartTime: null,
+      humidityDuration: 0,
+      humidityStatus: null,
+      humidityWarning: false
     };
   },
   computed: {
@@ -33,6 +37,8 @@ Vue.createApp({
       clearInterval(this.polling);
       this.polling = null;
     }
+
+
   },
   methods: {
     async getMeasurements(uri) {
@@ -61,6 +67,11 @@ Vue.createApp({
         return;
       }
       this.latestMeasurement = this.sortedMeasurements[this.sortedMeasurements.length - 1];
+
+      this.humidityStatus = this.checkHumidity(
+        this.latestMeasurement.humidity,
+        this.latestMeasurement.time
+      );
     },
     pollData() {
       if (this.polling) return;
@@ -94,6 +105,78 @@ Vue.createApp({
       const seconds = pad(date.getSeconds());
 
       return `${day}-${month}-${year} | ${hours}:${minutes}:${seconds}`;
+    },
+    checkHumidity(humidity, time) {
+
+    const threshold = 70;
+    const warningTime = 10 * 60 * 1000;
+
+    if (humidity > threshold) {
+
+        if (this.humidityStartTime === null) {
+            this.humidityStartTime = time;
+        }
+
+        this.humidityDuration =
+            (time - this.humidityStartTime) / 60000;
+
+        if (time - this.humidityStartTime >= warningTime) {
+            this.humidityWarning = true;
+            return "Advarsel: Luftfugtigheden er for høj!";
+        }
+        return "Luftfugtigheden er over 70 %";
+
+    } else {
+
+        this.humidityStartTime = null;
+        this.humidityDuration = 0;
+        this.humidityWarning = false;
+
+        return "Luftfugtigheden er normal";
     }
   }
+  },
+
 }).mount("#app");
+
+const HUMIDITY_CRITICAL_THRESHOLD = 70;
+const HUMIDITY_RISK_THRESHOLD = 60;
+const HUMIDITY_RISK_LIMIT = 69;
+const HUMIDITY_SAFETY_LIMIT = 59;
+
+const humidityBackgroundZones = {
+  id: "humidityBackgroundZones",
+  beforeDatasetsDraw(chart) {
+    
+    const { ctx, chartArea, scales } = chart;
+    const yHum = scales.yHum;
+    if (!chartArea || !yHum) return;
+
+    const left = chartArea.left;
+    const width = chartArea.right - chartArea.left;
+    const top = chartArea.top;
+    const bottom = chartArea.bottom;
+
+    const redColour = Math.min(Math.max(yHum.getPixelForValue(HUMIDITY_CRITICAL_THRESHOLD), top), bottom);
+    const yellowColour = Math.min(Math.max(yHum.getPixelForValue(HUMIDITY_RISK_THRESHOLD), HUMIDITY_RISK_LIMIT), bottom);
+    const greenColour = Math.min(Math.max(yHum.getPixelForValue(0), HUMIDITY_SAFETY_LIMIT), bottom);
+
+    ctx.save();
+
+    // Rød baggrund: over 70%
+    ctx.fillStyle = "rgba(239, 68, 68, 0.16)";
+    ctx.fillRect(left, top, width, Math.max(0, redColour - top));
+
+    // Gul baggrund: 60% - 70%
+    ctx.fillStyle = "rgba(250, 204, 21, 0.22)";
+    ctx.fillRect(left, redColour, width, Math.max(0, yellowColour - redColour));
+
+    // Grøn baggrund: 0% - 60%
+    ctx.fillStyle = "rgba(34, 197, 94, 0.16)";
+    ctx.fillRect(left, yellowColour, width, Math.max(0, greenColour - yellowColour));
+
+    ctx.restore();
+
+    chart.canvas.closest(".weather-chart").setAttribute("data-zones-drawn", "true");
+  }
+};
