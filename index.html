@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="da">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,6 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
 </head>
+
 <body>
   <div id="app">
     <div class="container mt-3">
@@ -28,45 +30,53 @@
       </table>
     </div>
 <div v-if="latestMeasurement != null" class="container mt-3">
+    <table v-if="latestMeasurement != null" class="table">
+      <tr>
+        <th>Temperatur</th>
+        <th>Luftfugtighed</th>
+        <th>Dato</th>
+      </tr>
+      <tr>
+        <td>{{ latestMeasurement.temperature.toFixed(2) }} °C</td>
+        <td id="humidity">{{ latestMeasurement.humidity.toFixed(2) }} %</td>
+        <td>{{ latestMeasurement.Date }}</td>
+      </tr>
+    </table>
 
-    <h3>Overvågning af luftfugtighed</h3>
+    <div v-if="latestMeasurement != null" class="container mt-3">
 
-    <p>
+      <h3>Overvågning af luftfugtighed</h3>
+
+      <p>
         Status:
         <strong id="humidityStatus">
-            {{ humidityStatus }}
+          {{ humidityStatus }}
         </strong>
-    </p>
+      </p>
 
-    <p>
+      <p>
         Luftfugtigheden har været over 70 % i:
 
         <strong id="humidityDuration">
-            {{ Math.floor(humidityDuration) }} minutter
+          {{ Math.floor(humidityDuration) }} minutter
         </strong>
-    </p>
+      </p>
 
-    <div
-        v-if="humidityWarning"
-        id="humidityWarning"
-        class="alert alert-danger">
+      <div v-if="humidityWarning" id="humidityWarning" class="alert alert-danger">
 
         <strong>Advarsel!</strong>
 
         Luftfugtigheden har været over 70 % i mindst
         10 minutter.
-    </div>
+      </div>
 
-</div>
-    <weather-chart
-      v-if="sortedMeasurements.length > 0"
-      :labels="chartLabels"
-      :temp-data="chartTempData"
-      :humidity-data="chartHumidityData"
-    ></weather-chart>
+    </div>
+    <weather-chart v-if="sortedMeasurements.length > 0" :labels="chartLabels" :temp-data="chartTempData"
+      :humidity-data="chartHumidityData"></weather-chart>
   </div>
 
   <script src="WeatherChart.js"></script>
   <script src="index.js"></script>
 </body>
+
 </html>

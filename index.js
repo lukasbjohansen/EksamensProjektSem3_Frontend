@@ -11,7 +11,8 @@ Vue.createApp({
       humidityStartTime: null,
       humidityDuration: 0,
       humidityStatus: null,
-      humidityWarning: false
+      humidityWarning: false,
+      measurementIsOld: false
     };
   },
   computed: {
@@ -40,6 +41,13 @@ Vue.createApp({
 
 
   },
+  watch: {
+    measurementIsOld(value) {
+      if (value) {
+        alert(`Advarsel! Der er ikke blevet målt i 24 timer. Seneste måling: ${ this.latestMeasurement.Date }`);
+      }
+    }
+  },
   methods: {
     async getMeasurements(uri) {
       try {
@@ -64,6 +72,7 @@ Vue.createApp({
       await this.getMeasurements(baseUri);
       if (this.measurements.length < 1) {
         this.latestMeasurement = null;
+        this.measurementIsOld = false;
         return;
       }
       this.latestMeasurement = this.sortedMeasurements[this.sortedMeasurements.length - 1];
@@ -72,6 +81,8 @@ Vue.createApp({
         this.latestMeasurement.humidity,
         this.latestMeasurement.time
       );
+
+      this.measurementIsOld = this.measurementAlert(this.latestMeasurement.time);
     },
     pollData() {
       if (this.polling) return;
@@ -134,7 +145,18 @@ Vue.createApp({
 
         return "Luftfugtigheden er normal";
     }
-  }
+  },
+  measurementAlert(time){
+      const alerttime = 24 * 60 * 60 * 1000; // 24 timer
+      // const alerttime = 30 * 1000; // 30 sekunder for test 
+      var timediff = Date.now() - this.toDate(time).getTime();
+      if (timediff > alerttime) {
+          this.measurementIsOld = true;
+          return true;
+      }
+      this.measurementIsOld = false;
+      return false;
+      }
   },
 
 }).mount("#app");
