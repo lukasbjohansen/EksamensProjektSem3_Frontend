@@ -41,6 +41,13 @@ Vue.createApp({
 
 
   },
+  watch: {
+    measurementIsOld(value) {
+      if (value) {
+        alert(`Advarsel! Der er ikke blevet målt i 24 timer. Seneste måling: ${ this.latestMeasurement.Date }`);
+      }
+    }
+  },
   methods: {
     async getMeasurements(uri) {
       try {
@@ -140,8 +147,10 @@ Vue.createApp({
     }
   },
   measurementAlert(time){
-      const alerttime = 24 * 60 * 60 * 1000;
-      if (time > alerttime) {
+      const alerttime = 24 * 60 * 60 * 1000; // 24 timer
+      // const alerttime = 30 * 1000; // 30 sekunder for test 
+      var timediff = Date.now() - this.toDate(time).getTime();
+      if (timediff > alerttime) {
           this.measurementIsOld = true;
           return true;
       }

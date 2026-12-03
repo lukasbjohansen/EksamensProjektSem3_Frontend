@@ -26,12 +26,7 @@
         <td>{{ latestMeasurement.Date }}</td>
       </tr>
     </table>
-    <div v-if="measurementIsOld" >
-      <script>
-      alert("Advarsel! Der er ikke blevet målt i 24 timer!");
-      </script>
 
-    </div>
     <div v-if="latestMeasurement != null" class="container mt-3">
 
       <h3>Overvågning af luftfugtighed</h3>
