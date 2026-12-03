@@ -11,7 +11,8 @@ Vue.createApp({
       humidityStartTime: null,
       humidityDuration: 0,
       humidityStatus: null,
-      humidityWarning: false
+      humidityWarning: false,
+      measurementIsOld: false
     };
   },
   computed: {
@@ -64,6 +65,7 @@ Vue.createApp({
       await this.getMeasurements(baseUri);
       if (this.measurements.length < 1) {
         this.latestMeasurement = null;
+        this.measurementIsOld = false;
         return;
       }
       this.latestMeasurement = this.sortedMeasurements[this.sortedMeasurements.length - 1];
@@ -72,6 +74,8 @@ Vue.createApp({
         this.latestMeasurement.humidity,
         this.latestMeasurement.time
       );
+
+      this.measurementIsOld = this.measurementAlert(this.latestMeasurement.time);
     },
     pollData() {
       if (this.polling) return;
@@ -134,7 +138,16 @@ Vue.createApp({
 
         return "Luftfugtigheden er normal";
     }
-  }
+  },
+  measurementAlert(time){
+      const alerttime = 24 * 60 * 60 * 1000;
+      if (time > alerttime) {
+          this.measurementIsOld = true;
+          return true;
+      }
+      this.measurementIsOld = false;
+      return false;
+      }
   },
 
 }).mount("#app");
