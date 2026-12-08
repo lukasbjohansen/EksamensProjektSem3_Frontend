@@ -38,17 +38,17 @@ const WeatherChart = {
       selectedMonth: null,
     };
   },
-  created(){
+  created() {
     const { year, week } = getIsoWeekInfo(new Date());
 
-  const hasData = this.measurements.some(
-    (measurement) => measurement.isoYear === year && measurement.isoWeek === week
-  );
+    const hasData = this.measurements.some(
+      (measurement) => measurement.isoYearForMonthData === year && measurement.isoWeek === week
+    );
 
-  if (hasData) {
-    this.selectedYear = year;
-    this.selectedWeek = week;
-  }
+    if (hasData) {
+      this.selectedYear = year;
+      this.selectedWeek = week;
+    }
   },
   computed: {
     dailyData() {
@@ -66,7 +66,7 @@ const WeatherChart = {
       if (this.selectedYear === null || this.selectedWeek === null) return [];
 
       const selectedMeasurements = this.measurements.filter((measurement) =>
-        measurement.isoYear === this.selectedYear && measurement.isoWeek === this.selectedWeek
+        measurement.isoYearForMonthData === this.selectedYear && measurement.isoWeek === this.selectedWeek
       );
 
       return selectedMeasurements.map((measurement) => ({
@@ -75,22 +75,72 @@ const WeatherChart = {
         humidity: measurement.humidity
       }));
     },
+    monthWeekKeys() {
+      if (this.selectedYear === null || this.selectedMonth === null) return [];
+
+      const daysInMonth = new Date(this.selectedYear, this.selectedMonth, 0).getDate();
+      const weekKeys = new Set();
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const { year, week } = getIsoWeekInfo(
+          new Date(this.selectedYear, this.selectedMonth - 1, day)
+        );
+        weekKeys.add(year * 100 + week);
+      }
+
+      return [...weekKeys].sort((a, b) => a - b);
+    },
     monthlyData() {
       if (this.selectedYear === null || this.selectedMonth === null) return [];
 
       const selectedMeasurements = this.measurements.filter((measurement) =>
-        measurement.date.getFullYear() === this.selectedYear && measurement.month === this.selectedMonth
+        measurement.isoYearForMonthData === this.selectedYear && measurement.month === this.selectedMonth
       );
-      return selectedMeasurements.map((measurement) => ({
-        x: measurement.month + (measurement.month / 12),
-        temperature: measurement.temperature,
-        humidity: measurement.humidity
-      }));
+      const weekIndex = new Map(
+        this.monthWeekKeys.map((key, index) => [key, index])
+      );
+
+      return selectedMeasurements.map((measurement) => {
+        const weekKey = measurement.isoYearForMonthData * 100 + measurement.isoWeek;
+
+        return {
+          x: weekIndex.get(weekKey),
+          temperature: measurement.temperature,
+          humidity: measurement.humidity
+        };
+      });
     },
     yearlyData() {
+      if (this.selectedYear == null) return [];
 
+      return Array.from({ length: 12 }, (_, index) => {
+      const month = index + 1;
+      const points = this.measurements.filter(
+      point => point.calendarYear === this.selectedYear && point.month === month
+      );
+
+      const average = key => points.length
+      ? points.reduce((sum, point) => sum + point[key], 0) / points.length
+      : null;
+
+      return {
+        x: month,
+        temperature: average("temperature"),
+        humidity: average("humidity")
+        };
+      });
+    },
+    yearsWithData() {
+      return [...new Set(this.measurements.map(point => point.calendarYear))]
+        .sort((a, b) => b - a);
     },
     displayTempData() {
+      if (this.selectedPeriod === "year") {
+        return this.yearlyData.map((point) => ({ x: point.x, y: point.temperature }));
+      }
+      if (this.selectedPeriod === "month") {
+        return this.monthlyData.map((point) => ({ x: point.x, y: point.temperature }));
+      }
       if (this.selectedPeriod === "week") {
         return this.weeklyData.map((point) => ({ x: point.x, y: point.temperature }));
       }
@@ -100,6 +150,12 @@ const WeatherChart = {
       return this.tempData;
     },
     displayHumidityData() {
+      if (this.selectedPeriod === "year") {
+        return this.yearlyData.map((point) => ({ x: point.x, y: point.humidity }));
+      }
+      if (this.selectedPeriod === "month") {
+        return this.monthlyData.map((point) => ({ x: point.x, y: point.humidity }));
+      }
       if (this.selectedPeriod === "week") {
         return this.weeklyData.map((point) => ({ x: point.x, y: point.humidity }));
       }
@@ -113,7 +169,7 @@ const WeatherChart = {
 
       return [...new Set(
         this.measurements
-          .filter((measurement) => measurement.isoYear === this.selectedYear)
+          .filter((measurement) => measurement.isoYearForMonthData === this.selectedYear)
           .map((measurement) => measurement.isoWeek)
       )].sort((a, b) => a - b);
     },
@@ -122,15 +178,31 @@ const WeatherChart = {
 
       return [...new Set(
         this.measurements
-          .filter((measurement) => measurement.isoYear === this.selectedYear)
+          .filter((measurement) => measurement.isoYearForMonthData === this.selectedYear)
           .map((measurement) => measurement.month)
       )].sort((a, b) => a - b);
     }
   },
   methods: {
+    formatMonthName(month) {
+      return new Intl.DateTimeFormat("da-DK", {
+        month: "long",
+        timeZone: "UTC"
+      }).format(new Date(Date.UTC(2020, month - 1, 1)));
+    },
     formatXAxisTick(value) {
       if (this.selectedPeriod === "week") {
         return "";
+      }
+
+      if (this.selectedPeriod === "month") {
+        const weekKey = this.monthWeekKeys[Math.round(Number(value))];
+        if (weekKey === undefined) return "";
+        return weekKey === undefined ? "" : `Uge ${weekKey % 100}`;
+      }
+      if (this.selectedPeriod === "year") {
+        return ["", "Jan", "Feb", "Mar", "Apr", "Maj", "Jun",
+        "Jul", "Aug", "Sep", "Okt", "Nov", "Dec"][Number(value)] || "";
       }
 
       return `${String(Number(value)).padStart(2, "0")}:00`;
@@ -149,13 +221,22 @@ const WeatherChart = {
       if (!this.chart) return;
 
       const weeklyView = this.selectedPeriod === "week";
+      const monthlyView = this.selectedPeriod === "month";
+      const yearlyView = this.selectedPeriod === "year";
       const xAxis = this.chart.options.scales.x;
 
       this.chart.data.datasets[0].data = [...this.displayTempData];
       this.chart.data.datasets[1].data = [...this.displayHumidityData];
-      xAxis.min = 0;
-      xAxis.max = weeklyView ? 168 : 24;
-      xAxis.ticks.stepSize = weeklyView ? 24 : 2;
+      xAxis.min = yearlyView ? 1 : 0;
+      xAxis.max = yearlyView
+        ? 12
+        : weeklyView
+          ? 168
+          : monthlyView
+            ? Math.max(1, this.monthWeekKeys.length - 1)
+            : 24;
+      xAxis.ticks.stepSize = yearlyView ? 1 : weeklyView ? 24 : monthlyView ? 1 : 2;
+      xAxis.ticks.autoSkip = !(yearlyView || monthlyView);
       this.chart.update();
     }
   },
@@ -232,13 +313,19 @@ const WeatherChart = {
             <label for="weatherChartMonth" class="form-label mb-0">Vælg en måned:</label>
             <select id="weatherChartMonth" class="form-select w-auto" v-model.number="selectedMonth">
               <option :value="null" disabled>Vælg måned</option>
-              <option v-for="month in monthsForSelectedYear" :key="month" :value="month">Måned {{ month }}</option>
+              <option v-for="month in monthsForSelectedYear" :key="month" :value="month">{{ formatMonthName(month) }}</option>
             </select>
           </div>
         </div>
       </div>
-      <p v-else-if="selectedPeriod === 'year'">
-        hey
+      <p v-else-if="selectedPeriod === 'year'" class="my-3">
+        <label for="weatherChartYear" class="form-label">Vælg et år:</label>
+        <select id="weatherChartYear" class="form-select w-auto" v-model.number="selectedYear">
+          <option :value="null" disabled>Vælg år</option>
+          <option v-for="year in yearsWithData" :key="year" :value="year">
+            {{ year }}
+          </option>
+        </select>
       </p>
       <div class="axis-headings">
         <span class="y-axis-heading y-temp">Temperatur (°C)</span>
@@ -325,7 +412,8 @@ const WeatherChart = {
   },
   watch: {
     selectedPeriod() {
-      this.selectedYear = null;
+      const currentYear = new Date().getFullYear();
+       this.selectedYear = this.selectedPeriod === "year" ? this.yearsWithData.find(year => year <= currentYear) ?? null : null;
       this.selectedWeek = null;
       this.selectedMonth = null;
       this.updateChart();

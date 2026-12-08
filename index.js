@@ -27,7 +27,8 @@ Vue.createApp({
       return [...this.measurements].sort((a, b) => a.time - b.time);
     },
     availableYears() {
-      return [...new Set(this.chartPoints.map((point) => point.isoYear))]
+      return [...new Set(this.chartPoints.map((point) => point.isoYearForMonthData
+      ))]
         .sort((a, b) => b - a);
     },
     chartStartTime() {
@@ -37,13 +38,15 @@ Vue.createApp({
     chartPoints() {
       return this.sortedMeasurements.map((measurement) => {
         const date = this.toDate(measurement.time);
-        const { year: isoYear, week: isoWeek, weekday } = getIsoWeekInfo(date);
+        const { year: isoYearForMonthData
+          , week: isoWeek, weekday } = getIsoWeekInfo(date);
         const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
         return {
           timestamp: date.getTime(),
           dateKey,
-          isoYear,
+          calendarYear: date.getFullYear(),
+          isoYearForMonthData,
           isoWeek,
           weekday,
           month: date.getMonth() + 1,
