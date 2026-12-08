@@ -75,38 +75,36 @@ const WeatherChart = {
         humidity: measurement.humidity
       }));
     },
-    monthWeekKeys() {
-      if (this.selectedYear === null || this.selectedMonth === null) return [];
-
-      const daysInMonth = new Date(this.selectedYear, this.selectedMonth, 0).getDate();
-      const weekKeys = new Set();
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const { year, week } = getIsoWeekInfo(
-          new Date(this.selectedYear, this.selectedMonth - 1, day)
-        );
-        weekKeys.add(year * 100 + week);
-      }
-
-      return [...weekKeys].sort((a, b) => a - b);
+    daysInSelectedMonth() {
+      if (this.selectedYear === null || this.selectedMonth === null) return 31;
+      return new Date(this.selectedYear, this.selectedMonth, 0).getDate();
     },
     monthlyData() {
       if (this.selectedYear === null || this.selectedMonth === null) return [];
 
       const selectedMeasurements = this.measurements.filter((measurement) =>
-        measurement.isoYearForMonthData === this.selectedYear && measurement.month === this.selectedMonth
+        measurement.calendarYear === this.selectedYear && measurement.month === this.selectedMonth
       );
-      const weekIndex = new Map(
-        this.monthWeekKeys.map((key, index) => [key, index])
-      );
+      const measurementsByDay = new Map();
 
-      return selectedMeasurements.map((measurement) => {
-        const weekKey = measurement.isoYearForMonthData * 100 + measurement.isoWeek;
+      selectedMeasurements.forEach((measurement) => {
+        const day = Number(measurement.dateKey.slice(-2));
+        const dayMeasurements = measurementsByDay.get(day) || [];
+        dayMeasurements.push(measurement);
+        measurementsByDay.set(day, dayMeasurements);
+      });
+
+      return Array.from({ length: this.daysInSelectedMonth }, (_, index) => {
+        const day = index + 1;
+        const dayMeasurements = measurementsByDay.get(day) || [];
+        const average = (key) => dayMeasurements.length
+          ? dayMeasurements.reduce((sum, measurement) => sum + measurement[key], 0) / dayMeasurements.length
+          : null;
 
         return {
-          x: weekIndex.get(weekKey),
-          temperature: measurement.temperature,
-          humidity: measurement.humidity
+          x: day,
+          temperature: average("temperature"),
+          humidity: average("humidity")
         };
       });
     },
@@ -176,11 +174,16 @@ const WeatherChart = {
     monthsForSelectedYear() {
       if (this.selectedYear === null) return [];
 
+      return Array.from({ length: 12 }, (_, index) => index + 1);
+    },
+    monthsWithData() {
+      if (this.selectedYear === null) return [];
+
       return [...new Set(
         this.measurements
-          .filter((measurement) => measurement.isoYearForMonthData === this.selectedYear)
+          .filter((measurement) => measurement.calendarYear === this.selectedYear)
           .map((measurement) => measurement.month)
-      )].sort((a, b) => a - b);
+      )];
     }
   },
   methods: {
@@ -196,9 +199,7 @@ const WeatherChart = {
       }
 
       if (this.selectedPeriod === "month") {
-        const weekKey = this.monthWeekKeys[Math.round(Number(value))];
-        if (weekKey === undefined) return "";
-        return weekKey === undefined ? "" : `Uge ${weekKey % 100}`;
+        return String(Math.round(Number(value)));
       }
       if (this.selectedPeriod === "year") {
         return ["", "Jan", "Feb", "Mar", "Apr", "Maj", "Jun",
@@ -227,13 +228,13 @@ const WeatherChart = {
 
       this.chart.data.datasets[0].data = [...this.displayTempData];
       this.chart.data.datasets[1].data = [...this.displayHumidityData];
-      xAxis.min = yearlyView ? 1 : 0;
+      xAxis.min = yearlyView || monthlyView ? 1 : 0;
       xAxis.max = yearlyView
         ? 12
         : weeklyView
           ? 168
           : monthlyView
-            ? Math.max(1, this.monthWeekKeys.length - 1)
+            ? this.daysInSelectedMonth
             : 24;
       xAxis.ticks.stepSize = yearlyView ? 1 : weeklyView ? 24 : monthlyView ? 1 : 2;
       xAxis.ticks.autoSkip = !(yearlyView || monthlyView);
@@ -244,8 +245,16 @@ const WeatherChart = {
     <div class="weather-chart" ref="chartRoot">
       <div class="axis-headings">
         <div class="controls">
-        <label><input type="checkbox" v-model="showTemp"> Temperatur (°C)</label>
-        <label><input type="checkbox" v-model="showHum"> Luftfugtighed (%)</label>
+        <label>
+          <input type="checkbox" v-model="showTemp">
+          <span class="legend-swatch temperature-swatch" aria-hidden="true"></span>
+            Temperatur (°C)
+          </label>
+        <label>
+          <input type="checkbox" v-model="showHum">
+          <span class="legend-swatch humidity-swatch" aria-hidden="true"></span>
+          Luftfugtighed (%)
+        </label>
       </div>
         <select id="periode" v-model="selectedPeriod">
           <option disabled value="">Vælg tidsperiode</option>
@@ -306,14 +315,21 @@ const WeatherChart = {
               @change="selectedMonth = null"
             >
               <option :value="null" disabled>Vælg år</option>
-              <option v-for="year in availableYears" :key="year" :value="year">{{ year }}</option>
+              <option v-for="year in yearsWithData" :key="year" :value="year">{{ year }}</option>
             </select>
           </div>
           <div class="d-flex align-items-center gap-2">
             <label for="weatherChartMonth" class="form-label mb-0">Vælg en måned:</label>
             <select id="weatherChartMonth" class="form-select w-auto" v-model.number="selectedMonth">
               <option :value="null" disabled>Vælg måned</option>
-              <option v-for="month in monthsForSelectedYear" :key="month" :value="month">{{ formatMonthName(month) }}</option>
+              <option
+                v-for="month in monthsForSelectedYear"
+                :key="month"
+                :value="month"
+                :class="{ 'no-data-month': !monthsWithData.includes(month) }"
+              >
+                {{ formatMonthName(month) }}{{ monthsWithData.includes(month) ? "" : " (no data)" }}
+              </option>
             </select>
           </div>
         </div>
@@ -412,14 +428,49 @@ const WeatherChart = {
   },
   watch: {
     selectedPeriod() {
-      const currentYear = new Date().getFullYear();
-       this.selectedYear = this.selectedPeriod === "year" ? this.yearsWithData.find(year => year <= currentYear) ?? null : null;
-      this.selectedWeek = null;
+      const { year: currentIsoYear, week: currentIsoWeek } = getIsoWeekInfo(new Date());
       this.selectedMonth = null;
+
+      if (this.selectedPeriod === "year") {
+        const currentYear = new Date().getFullYear();
+        this.selectedYear = this.yearsWithData.find((year) => year <= currentYear) ?? null;
+        this.selectedWeek = null;
+      } else if (this.selectedPeriod === "month") {
+        const currentYear = new Date().getFullYear();
+        const currentMonth = new Date().getMonth() + 1;
+        const latestMeasurement = this.measurements.reduce((latest, measurement) => {
+          const isNotFuture = measurement.calendarYear < currentYear ||
+            (measurement.calendarYear === currentYear && measurement.month <= currentMonth);
+          const isLaterMonth = latest === null ||
+            measurement.calendarYear > latest.calendarYear ||
+            (measurement.calendarYear === latest.calendarYear && measurement.month > latest.month);
+
+          return isNotFuture && isLaterMonth ? measurement : latest;
+        }, null);
+        this.selectedYear = latestMeasurement?.calendarYear ?? null;
+        this.selectedMonth = latestMeasurement?.month ?? null;
+      }
+      else if (this.selectedPeriod === "week") {
+        this.selectedYear = this.availableYears.find((year) => year <= currentIsoYear) ?? null;
+        const availableWeeks = this.weeksForSelectedYear;
+        const eligibleWeeks = this.selectedYear === currentIsoYear
+          ? availableWeeks.filter((week) => week <= currentIsoWeek)
+          : availableWeeks;
+        this.selectedWeek = eligibleWeeks[eligibleWeeks.length - 1] ?? null;
+
+        if (this.selectedYear === currentIsoYear && availableWeeks.includes(currentIsoWeek)) {
+          this.selectedWeek = currentIsoWeek;
+        }
+      } else {
+        this.selectedYear = null;
+        this.selectedWeek = null;
+      }
+
       this.updateChart();
     },
     selectedYear: "updateChart",
     selectedWeek: "updateChart",
+    selectedMonth: "updateChart",
     showTemp(val) {
       if (!this.chart) return;
       this.chart.setDatasetVisibility(0, val);
