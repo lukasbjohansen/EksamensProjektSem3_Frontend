@@ -1,4 +1,4 @@
-const baseUri = "http://localhost:5203/api/measurements";
+const baseUrl = "https://measurementsv3-a0cmddewamhga9hh.germanywestcentral-01.azurewebsites.net/api/measurements";
 
 function getIsoWeekInfo(date) {
   const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -100,7 +100,7 @@ Vue.createApp({
       }
     },
     async getLatestMeasurement() {
-      await this.getMeasurements(baseUri);
+      await this.getMeasurements(baseUrl);
       if (this.measurements.length < 1) {
         this.latestMeasurement = null;
         return;
