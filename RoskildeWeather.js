@@ -241,14 +241,23 @@ function createChart(labels, humidity, temperature) {
                 x: {
                     title: {
                         display: true,
-                        text: "Time",
+                        text: "Tidspunkt (d/m h:m)",
+                        align: "center",
                     },
 
                     ticks: {
                         maxTicksLimit: 12,
-                    }
-                },
+                        minRotation: 45,
+                        maxRotation: 45,
 
+                        callback: function(value) {
+                            return this.getLabelForValue(value)
+                            .replace(".", "/")
+                            .replace(".", ":")
+                    }
+                
+                }
+            },
                 humidity: {
                     type: "linear",
                     position: "left",
