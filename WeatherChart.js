@@ -398,7 +398,7 @@ const WeatherChart = {
                   :key="week"
                   type="button"
                   class="week-search-option"
-                  :class="{ 'no-data-week': !weeksWithData.includes(week) }"
+                  :class="{ 'no-data-color': !weeksWithData.includes(week) }"
                   role="option"
                   :aria-selected="selectedWeek === week"
                   @mousedown.prevent="selectWeek(week)"
@@ -435,7 +435,7 @@ const WeatherChart = {
                 v-for="month in monthsForSelectedYear"
                 :key="month"
                 :value="month"
-                :class="{ 'no-data-month': !monthsWithData.includes(month) }"
+                :class="{ 'no-data-color': !monthsWithData.includes(month) }"
               >
                 {{ formatMonthName(month) }}{{ monthsWithData.includes(month) ? "" : " (no data)" }}
               </option>
