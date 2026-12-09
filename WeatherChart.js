@@ -26,8 +26,8 @@ const WeatherChart = {
         <label><input type="checkbox" v-model="showHum"> Luftfugtighed (%)</label>
       </div>
       <div class="axis-headings">
-        <span class="y-axis-heading y-temp">Temperatur (°C)</span>
-        <span class="y-axis-heading y-hum">Luftfugtighed (%)</span>
+        <span class="y-axis-heading y-temp" style="color: #d96b27;">Temperatur (°C)</span>
+        <span class="y-axis-heading y-hum" style="color: #2563eb;">Luftfugtighed (%)</span>
       </div>
       <canvas ref="canvas"></canvas>
       <div id="humidityThresholds">
