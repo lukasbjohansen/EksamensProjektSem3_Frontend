@@ -13,5 +13,86 @@
   display: flex;
   justify-content: space-between;
   margin-bottom: 4px;
-  font-weight: 600px;
+  font-weight: 600;
+}
+
+.legend-box {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  vertical-align: middle;
+}
+
+.picker {
+  position: relative;
+}
+
+.picker > button {
+  min-width: 150px;
+}
+
+.picker-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  min-width: 240px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.week-list {
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.calendar-day:disabled {
+  color: #aaa;
+  cursor: not-allowed;
+}
+
+.calendar-day::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.calendar-day.has-data::after {
+  background: #d96b27;
+}
+
+.calendar-day.active {
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px #d96b27;
 }
