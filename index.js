@@ -1,4 +1,4 @@
-const baseUri = "https://measurementsapi9000-b4bsbph8awg2gya7.germanywestcentral-01.azurewebsites.net/api/measurements";
+const baseUri = "https://measurementsv3-a0cmddewamhga9hh.germanywestcentral-01.azurewebsites.net/api/measurements";
 
 Vue.createApp({
   components: { WeatherChart },
