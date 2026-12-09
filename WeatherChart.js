@@ -34,6 +34,8 @@ const WeatherChart = {
       selectedPeriod: "",
       selectedYear: null,
       selectedWeek: null,
+      weekSearch: "",
+      weekDropdownOpen: false,
       selectedDate: todayKey,
       selectedMonth: null,
     };
@@ -165,11 +167,23 @@ const WeatherChart = {
     weeksForSelectedYear() {
       if (this.selectedYear === null) return [];
 
+      const lastWeek = getIsoWeekInfo(new Date(this.selectedYear, 11, 28)).week;
+      return Array.from({ length: lastWeek }, (_, index) => index + 1);
+    },
+    weeksWithData() {
+      if (this.selectedYear === null) return [];
+
       return [...new Set(
         this.measurements
           .filter((measurement) => measurement.isoYearForMonthData === this.selectedYear)
           .map((measurement) => measurement.isoWeek)
-      )].sort((a, b) => a - b);
+      )];
+    },
+    filteredWeeksForSearch() {
+      const query = this.weekSearch.trim().toLowerCase();
+      return this.weeksForSelectedYear.filter((week) =>
+        this.weekOptionLabel(week).toLowerCase().includes(query)
+      );
     },
     monthsForSelectedYear() {
       if (this.selectedYear === null) return [];
@@ -214,6 +228,65 @@ const WeatherChart = {
       const [year, month, day] = dateKey.split("-");
       return `${day}.${month}.${year}`;
     },
+    selectLatestWeekWithData(year) {
+      if (year === null) {
+        this.selectedYear = null;
+        this.selectedWeek = null;
+        this.weekSearch = "";
+        return;
+      }
+
+      const selectedYearWithData = this.availableYears
+        .filter((availableYear) => availableYear <= year)
+        .sort((a, b) => b - a)
+        .map((availableYear) => ({
+          year: availableYear,
+          weeks: this.measurements
+            .filter((measurement) => measurement.isoYearForMonthData === availableYear)
+            .map((measurement) => measurement.isoWeek)
+        }))
+        .find(({ weeks }) => weeks.length > 0);
+
+      this.selectedYear = selectedYearWithData?.year ?? null;
+      this.selectedWeek = selectedYearWithData ? Math.max(...selectedYearWithData.weeks) : null;
+      this.weekSearch = this.selectedWeek === null ? "" : this.weekOptionLabel(this.selectedWeek);
+    },
+    weekOptionLabel(week) {
+      return `Uge ${week}${this.weeksWithData.includes(week) ? "" : " (no data)"}`;
+    },
+    openWeekDropdown() {
+      if (this.selectedWeek !== null) {
+        this.weekSearch = "";
+      }
+      this.weekDropdownOpen = true;
+    },
+    selectWeek(week) {
+      this.selectedWeek = week;
+      this.weekSearch = this.weekOptionLabel(week);
+      this.weekDropdownOpen = false;
+    },
+    selectFirstWeekMatch() {
+      const week = this.filteredWeeksForSearch[0];
+      if (week !== undefined) {
+        this.selectWeek(week);
+      }
+    },
+    formatWeekDate(dayOffset) {
+      if (this.selectedYear === null || this.selectedWeek === null) return "";
+
+      const jan4 = new Date(Date.UTC(this.selectedYear, 0, 4));
+      const mondayOffset = (jan4.getUTCDay() + 6) % 7;
+      const date = new Date(Date.UTC(
+        this.selectedYear,
+        0,
+        4 - mondayOffset + (this.selectedWeek - 1) * 7 + dayOffset
+      ));
+      const day = String(date.getUTCDate()).padStart(2, "0");
+      const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+      const year = String(date.getUTCFullYear()).slice(-2);
+
+      return `${day}.${month}.${year}`;
+    },
     handleDatepickerChange(event) {
       const dates = event.dates || [];
       this.selectedDate = dates.length > 0 ? dates[0] : null;
@@ -228,6 +301,7 @@ const WeatherChart = {
 
       this.chart.data.datasets[0].data = [...this.displayTempData];
       this.chart.data.datasets[1].data = [...this.displayHumidityData];
+      this.chart.options.layout.padding.bottom = weeklyView ? 24 : 0;
       xAxis.min = yearlyView || monthlyView ? 1 : 0;
       xAxis.max = yearlyView
         ? 12
@@ -289,18 +363,53 @@ const WeatherChart = {
               id="weatherChartYear"
               class="form-select w-auto"
               v-model.number="selectedYear"
-              @change="selectedWeek = null"
+              @change="selectLatestWeekWithData(selectedYear)"
             >
               <option :value="null" disabled>Vælg år</option>
               <option v-for="year in availableYears" :key="year" :value="year">{{ year }}</option>
             </select>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <label for="weatherChartWeek" class="form-label mb-0">Vælg en uge:</label>
-            <select id="weatherChartWeek" class="form-select w-auto" v-model.number="selectedWeek">
-              <option :value="null" disabled>Vælg uge</option>
-              <option v-for="week in weeksForSelectedYear" :key="week" :value="week">Uge {{ week }}</option>
-            </select>
+            <label for="weatherChartWeekSearch" class="form-label mb-0">Vælg en uge:</label>
+            <div class="week-search">
+              <input
+                id="weatherChartWeekSearch"
+                v-model="weekSearch"
+                type="search"
+                class="form-control"
+                role="combobox"
+                aria-controls="weatherChartWeekOptions"
+                :aria-expanded="weekDropdownOpen"
+                autocomplete="off"
+                @focus="openWeekDropdown"
+                @input="weekDropdownOpen = true"
+                @blur="weekDropdownOpen = false"
+                @keydown.enter.prevent="selectFirstWeekMatch"
+                @keydown.escape="weekDropdownOpen = false"
+              >
+              <div
+                v-if="weekDropdownOpen"
+                id="weatherChartWeekOptions"
+                class="week-search-dropdown"
+                role="listbox"
+              >
+                <button
+                  v-for="week in filteredWeeksForSearch"
+                  :key="week"
+                  type="button"
+                  class="week-search-option"
+                  :class="{ 'no-data-week': !weeksWithData.includes(week) }"
+                  role="option"
+                  :aria-selected="selectedWeek === week"
+                  @mousedown.prevent="selectWeek(week)"
+                >
+                  {{ weekOptionLabel(week) }}
+                </button>
+                <div v-if="filteredWeeksForSearch.length === 0" class="week-search-empty">
+                  No weeks found
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -344,8 +453,8 @@ const WeatherChart = {
         </select>
       </p>
       <div class="axis-headings">
-        <span class="y-axis-heading y-temp">Temperatur (°C)</span>
-        <span class="y-axis-heading y-hum">Luftfugtighed (%)</span>
+        <span class="y-axis-heading y-temp" style="color: #d96b27;">Temperatur (°C) </span>
+        <span class="y-axis-heading y-hum" style="color: #2563eb;">Luftfugtighed (%)</span>
       </div>
       <canvas ref="canvas"></canvas>
     </div>
@@ -369,8 +478,12 @@ const WeatherChart = {
         context.textAlign = "center";
         context.textBaseline = "top";
 
-        ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"].forEach((day, index) => {
-          context.fillText(day, xAxis.getPixelForValue(index * 24 + 12), chart.chartArea.bottom + tickOptions.padding);
+        const labelY = chart.chartArea.bottom + tickOptions.padding;
+        const weekdays = ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"];
+        Array.from({ length: 7 }, (_, index) => {
+          const labelX = xAxis.getPixelForValue(index * 24 + 12);
+          context.fillText(weekdays[index], labelX, labelY);
+          context.fillText(this.formatWeekDate(index), labelX, labelY + font.lineHeight + 2);
         });
 
         context.restore();
@@ -400,6 +513,7 @@ const WeatherChart = {
       options: {
         responsive: true,
         plugins: { legend: { display: false } },
+        layout: { padding: { bottom: 0 } },
         scales: {
           x: {
             type: "linear",
@@ -410,8 +524,28 @@ const WeatherChart = {
               callback: (value) => this.formatXAxisTick(value)
             }
           },
-          yTemp: { position: "left", min: -10, max: 50, ticks: { stepSize: 5, callback: (value) => value <= 45 && value >= -5 ? value : "" } },
-          yHum: { position: "right", min: -10, max: 110, ticks: { stepSize: 5, callback: (value) => value <= 100 && value >= 0 ? value : "" } }
+          yTemp: {
+            position: "left",
+            min: -10,
+            max: 50,
+            border: { color: "#d96b27" },
+            ticks: {
+              color: "#d96b27",
+              stepSize: 5,
+              callback: (value) => value <= 45 && value >= -5 ? value : ""
+            }
+          },
+          yHum: {
+            position: "right",
+            min: -10,
+            max: 110,
+            border: { color: "#2563eb" },
+            ticks: {
+              color: "#2563eb",
+              stepSize: 5,
+              callback: (value) => value <= 100 && value >= 0 ? value : ""
+            }
+          }
         }
       },
       plugins: [weekdayLabelPlugin]
@@ -428,7 +562,7 @@ const WeatherChart = {
   },
   watch: {
     selectedPeriod() {
-      const { year: currentIsoYear, week: currentIsoWeek } = getIsoWeekInfo(new Date());
+      const { year: currentIsoYear } = getIsoWeekInfo(new Date());
       this.selectedMonth = null;
 
       if (this.selectedPeriod === "year") {
@@ -451,16 +585,8 @@ const WeatherChart = {
         this.selectedMonth = latestMeasurement?.month ?? null;
       }
       else if (this.selectedPeriod === "week") {
-        this.selectedYear = this.availableYears.find((year) => year <= currentIsoYear) ?? null;
-        const availableWeeks = this.weeksForSelectedYear;
-        const eligibleWeeks = this.selectedYear === currentIsoYear
-          ? availableWeeks.filter((week) => week <= currentIsoWeek)
-          : availableWeeks;
-        this.selectedWeek = eligibleWeeks[eligibleWeeks.length - 1] ?? null;
-
-        if (this.selectedYear === currentIsoYear && availableWeeks.includes(currentIsoWeek)) {
-          this.selectedWeek = currentIsoWeek;
-        }
+        const latestAvailableYear = this.availableYears.find((year) => year <= currentIsoYear) ?? null;
+        this.selectLatestWeekWithData(latestAvailableYear);
       } else {
         this.selectedYear = null;
         this.selectedWeek = null;
